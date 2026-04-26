@@ -1,0 +1,764 @@
+{
+  "runId": "rop-mog8h57w",
+  "generatedAt": "2026-04-26T20:41:21.867Z",
+  "runtime": "demo-agent-loop",
+  "request": {
+    "title": "Checkout latency after release 2.8.1",
+    "service": "checkout-api",
+    "symptom": "checkout p95 latency and customer escalations",
+    "customer": "strategic Canada and West US accounts",
+    "release": "2.8.1",
+    "repository": "contoso/checkout-platform",
+    "timeframe": "Last 2 hours",
+    "goal": "Identify likely root cause, safe mitigation, validation gates, and customer-ready update."
+  },
+  "executiveSummary": "SEV-2: Checkout p95 peaked at 6020ms after release 2.8.1 and customer reports point to dimensional shipping stores. Estimated revenue at risk in the sample signal is $225,000. Leading hypothesis: Shipping-rate cache v2 regression in checkout path.",
+  "severity": "SEV-2",
+  "businessImpact": {
+    "affectedSegments": [
+      "Strategic Canada storefronts",
+      "West US growth accounts using dimensional shipping"
+    ],
+    "revenueAtRiskUsd": 225000,
+    "peakP95LatencyMs": 6020,
+    "customerSignals": 2,
+    "executive": "Checkout p95 peaked at 6020ms after release 2.8.1 and customer reports point to dimensional shipping stores. Estimated revenue at risk in the sample signal is $225,000."
+  },
+  "signals": {
+    "work": {
+      "source": "sample-workiq-snapshot",
+      "query": "checkout-api checkout p95 latency and customer escalations strategic Canada and West US accounts",
+      "emails": [
+        {
+          "id": "mail-001",
+          "from": "maya.chen@contosomarket.example",
+          "subject": "Enterprise checkout latency after release 2.8.1",
+          "sentAt": "2026-04-25T17:42:00Z",
+          "snippet": "Checkout is taking 12-18 seconds for our Canadian storefront. The issue started after yesterday's release and is affecting paid acquisition traffic.",
+          "customerTier": "strategic",
+          "region": "Canada",
+          "revenueAtRiskUsd": 184000
+        },
+        {
+          "id": "mail-002",
+          "from": "samir.patel@northwind.example",
+          "subject": "Webhook retry spikes and abandoned carts",
+          "sentAt": "2026-04-25T18:16:00Z",
+          "snippet": "Payment callbacks are arriving late. Our dashboard shows abandoned carts climbing since the shipping-rate cache change.",
+          "customerTier": "growth",
+          "region": "West US",
+          "revenueAtRiskUsd": 41000
+        }
+      ],
+      "teams": [
+        {
+          "channel": "#support-escalations",
+          "postedAt": "2026-04-25T18:03:00Z",
+          "author": "Support Ops",
+          "message": "Three tickets mention slow checkout in CA and US West. All reference stores with the dimensional shipping beta enabled."
+        },
+        {
+          "channel": "#release-2-8",
+          "postedAt": "2026-04-25T18:21:00Z",
+          "author": "Release Manager",
+          "message": "2.8.1 included PR #4182, #4184, and a feature-flag ramp to 45 percent for shipping-rate-cache-v2."
+        }
+      ],
+      "documents": [
+        {
+          "title": "Checkout runbook",
+          "updatedAt": "2026-04-10T09:00:00Z",
+          "section": "When p95 latency exceeds 2.5s for 10 minutes, reduce shipping-rate-cache-v2 to 0 percent and monitor ShippingRate.CacheMissRate plus Checkout.P95."
+        }
+      ],
+      "people": [
+        {
+          "name": "Lena Ortiz",
+          "role": "Checkout tech lead",
+          "timezone": "America/Vancouver"
+        },
+        {
+          "name": "Marcus Lee",
+          "role": "SRE on-call",
+          "timezone": "America/Los_Angeles"
+        }
+      ],
+      "summary": "2 customer escalations, 2 Teams updates, 1 runbook section, 2 owners."
+    },
+    "azure": {
+      "source": "sample-azure-monitor-snapshot",
+      "kql": "\nrequests\n| where cloud_RoleName == \"checkout-api\"\n| where timestamp > ago(2h)\n| summarize p95=percentile(duration, 95), failures=countif(success == false) by bin(timestamp, 5m), operation_Name\n| order by timestamp asc\n",
+      "service": "checkout-api",
+      "window": "2026-04-25T17:00:00Z/2026-04-25T19:30:00Z",
+      "applicationInsights": {
+        "p95LatencyMs": [
+          {
+            "minute": "17:00",
+            "value": 930
+          },
+          {
+            "minute": "17:15",
+            "value": 1040
+          },
+          {
+            "minute": "17:30",
+            "value": 2840
+          },
+          {
+            "minute": "17:45",
+            "value": 3910
+          },
+          {
+            "minute": "18:00",
+            "value": 5180
+          },
+          {
+            "minute": "18:15",
+            "value": 6020
+          },
+          {
+            "minute": "18:30",
+            "value": 5740
+          },
+          {
+            "minute": "18:45",
+            "value": 5480
+          },
+          {
+            "minute": "19:00",
+            "value": 4870
+          },
+          {
+            "minute": "19:15",
+            "value": 4020
+          }
+        ],
+        "errorRatePct": 2.7,
+        "dependencyFailures": [
+          {
+            "target": "shipping-rates",
+            "operation": "POST /v2/rates",
+            "count": 839,
+            "p95Ms": 4580
+          },
+          {
+            "target": "redis-cache",
+            "operation": "GET shipping:rate:*",
+            "count": 431,
+            "p95Ms": 1140
+          }
+        ],
+        "topExceptions": [
+          {
+            "type": "RateTimeoutError",
+            "count": 318,
+            "sample": "shipping-rate-cache-v2 stale lookup exceeded 3500ms"
+          },
+          {
+            "type": "CartPriceMismatch",
+            "count": 74,
+            "sample": "quote version changed during payment callback"
+          }
+        ]
+      },
+      "deployments": [
+        {
+          "version": "2.8.1",
+          "completedAt": "2026-04-25T17:23:00Z",
+          "environment": "prod",
+          "region": "canadaeast"
+        },
+        {
+          "version": "2.8.1",
+          "completedAt": "2026-04-25T17:31:00Z",
+          "environment": "prod",
+          "region": "westus2"
+        }
+      ],
+      "featureFlags": [
+        {
+          "name": "shipping-rate-cache-v2",
+          "from": 10,
+          "to": 45,
+          "changedAt": "2026-04-25T17:28:00Z"
+        },
+        {
+          "name": "payment-webhook-retry-v3",
+          "from": 25,
+          "to": 25,
+          "changedAt": "2026-04-23T15:00:00Z"
+        }
+      ]
+    },
+    "github": {
+      "source": "sample-github-snapshot",
+      "repository": "contoso/checkout-platform",
+      "release": "2.8.1",
+      "pullRequests": [
+        {
+          "number": 4182,
+          "title": "Introduce dimensional shipping rate cache",
+          "mergedAt": "2026-04-25T15:48:00Z",
+          "author": "lortiz",
+          "files": [
+            "services/checkout/src/shippingRateCache.ts",
+            "services/checkout/test/shippingRateCache.test.ts"
+          ],
+          "risk": "high",
+          "notes": "Adds stale-while-revalidate behavior and a cache key using package dimensions."
+        },
+        {
+          "number": 4184,
+          "title": "Improve webhook retry jitter",
+          "mergedAt": "2026-04-25T16:03:00Z",
+          "author": "mlee",
+          "files": [
+            "services/payments/src/webhookRetry.ts"
+          ],
+          "risk": "medium",
+          "notes": "No checkout path dependency."
+        },
+        {
+          "number": 4179,
+          "title": "Update checkout page telemetry tags",
+          "mergedAt": "2026-04-24T21:12:00Z",
+          "author": "devxp",
+          "files": [
+            "web/checkout/telemetry.ts"
+          ],
+          "risk": "low",
+          "notes": "Observability only."
+        }
+      ],
+      "ci": [
+        {
+          "workflow": "checkout-contract",
+          "status": "passed",
+          "durationSec": 412
+        },
+        {
+          "workflow": "load-smoke",
+          "status": "skipped",
+          "reason": "nightly only"
+        },
+        {
+          "workflow": "shipping-rates-integration",
+          "status": "passed",
+          "durationSec": 268
+        }
+      ],
+      "openIssues": [
+        {
+          "number": 2271,
+          "title": "Shipping rate cache warmup can overrun during high-cardinality carts",
+          "labels": [
+            "checkout",
+            "performance"
+          ]
+        }
+      ]
+    }
+  },
+  "hypotheses": [
+    {
+      "title": "Shipping-rate cache v2 regression in checkout path",
+      "confidence": 0.84,
+      "businessImpact": "Strategic customers in Canada and West US are experiencing checkout p95 above 5 seconds, creating cart abandonment risk.",
+      "evidence": [
+        "PR #4182 changed services/checkout/src/shippingRateCache.ts, services/checkout/test/shippingRateCache.test.ts before the regression window.",
+        "shipping-rate-cache-v2 increased from 10 percent to 45 percent near the latency spike.",
+        "shipping-rates dependency p95 is 4580ms with 839 failures.",
+        "Three tickets mention slow checkout in CA and US West. All reference stores with the dimensional shipping beta enabled."
+      ],
+      "recommendedAction": "Roll the feature flag to 0 percent, patch high-cardinality cache key behavior, then canary in canadaeast."
+    },
+    {
+      "title": "Shipping rates downstream saturation",
+      "confidence": 0.46,
+      "businessImpact": "Latency concentrates around POST /v2/rates and could reflect downstream rate provider slowness.",
+      "evidence": [
+        "Dependency failures are concentrated in shipping-rates.",
+        "No direct customer evidence mentions provider errors.",
+        "Redis cache latency also increased, which makes cache behavior the stronger hypothesis."
+      ],
+      "recommendedAction": "Keep provider throttling on the watch list, but prioritize cache rollback and validation."
+    },
+    {
+      "title": "Payment webhook retry change side effect",
+      "confidence": 0.22,
+      "businessImpact": "Webhook delays were reported, but the change has no direct checkout path dependency.",
+      "evidence": [
+        "PR #4184 changed webhook retry jitter only.",
+        "Customer reports mention checkout latency before payment callbacks.",
+        "Telemetry shows shipping dependency failures leading the spike."
+      ],
+      "recommendedAction": "Do not treat payment retry as the primary mitigation unless validation disproves the cache path."
+    }
+  ],
+  "actionPlan": [
+    {
+      "step": 1,
+      "owner": "SRE on-call",
+      "action": "Set shipping-rate-cache-v2 to 0 percent in production.",
+      "why": "Fastest reversible mitigation for the leading hypothesis.",
+      "status": "drafted"
+    },
+    {
+      "step": 2,
+      "owner": "Checkout tech lead",
+      "action": "Patch cache key generation and stale lookup timeout handling.",
+      "why": "Addresses the likely high-cardinality regression.",
+      "status": "drafted"
+    },
+    {
+      "step": 3,
+      "owner": "SRE on-call",
+      "action": "Run canary in canadaeast with telemetry guardrails.",
+      "why": "Impacted region with clear signal and contained blast radius.",
+      "status": "drafted"
+    },
+    {
+      "step": 4,
+      "owner": "Support lead",
+      "action": "Send customer update after mitigation starts.",
+      "why": "Customer-facing communication should follow operator approval.",
+      "status": "approval_required"
+    },
+    {
+      "step": 5,
+      "owner": "Release manager",
+      "action": "Promote to westus2 only after success metrics hold.",
+      "why": "Checkout p95 below 1800ms for 20 minutes; RateTimeoutError below 5 per 10 minutes; Abandoned cart rate returns within 10 percent of seven-day baseline",
+      "status": "blocked_on_metrics"
+    }
+  ],
+  "validation": {
+    "source": "local-validation-harness",
+    "hypothesis": "Shipping-rate cache v2 regression in checkout path",
+    "checks": [
+      {
+        "name": "Replay high-cardinality cart fixture",
+        "command": "npm run test:checkout -- --grep shipping-rate-cache-v2",
+        "expected": "No stale cache lookup above 800ms",
+        "status": "ready"
+      },
+      {
+        "name": "Canary latency guard",
+        "command": "az monitor metrics list --resource checkout-api --metric p95Latency",
+        "expected": "p95 below 1800ms for 20 minutes",
+        "status": "ready"
+      },
+      {
+        "name": "Feature flag rollback",
+        "command": "set shipping-rate-cache-v2 to 0 percent",
+        "expected": "RateTimeoutError below 5 per 10 minutes",
+        "status": "ready"
+      }
+    ],
+    "rollback": [
+      "Set shipping-rate-cache-v2 to 0 percent for prod.",
+      "Purge shipping-rate keys in regions with p95 latency above 2500ms.",
+      "Canary fixed image to canadaeast at 5 percent before westus2."
+    ],
+    "successMetrics": [
+      "Checkout p95 below 1800ms for 20 minutes",
+      "RateTimeoutError below 5 per 10 minutes",
+      "Abandoned cart rate returns within 10 percent of seven-day baseline"
+    ],
+    "owners": [
+      "Lena Ortiz",
+      "Marcus Lee"
+    ]
+  },
+  "artifacts": {
+    "githubIssue": {
+      "title": "[SEV-2] Checkout latency regression after 2.8.1",
+      "labels": [
+        "checkout",
+        "performance",
+        "release-ops",
+        "sev-2"
+      ],
+      "body": "Run ID: rop-mog8h57w\n\n## Customer impact\nCustomer escalations indicate approximately $225,000 revenue at risk across strategic and growth accounts.\n\n## Leading hypothesis\nShipping-rate cache v2 regression in checkout path\n\n## Evidence\n- PR #4182 changed services/checkout/src/shippingRateCache.ts, services/checkout/test/shippingRateCache.test.ts before the regression window.\n- shipping-rate-cache-v2 increased from 10 percent to 45 percent near the latency spike.\n- shipping-rates dependency p95 is 4580ms with 839 failures.\n- Three tickets mention slow checkout in CA and US West. All reference stores with the dimensional shipping beta enabled.\n\n## Mitigation\n- Reduce shipping-rate-cache-v2 to 0 percent.\n- Patch cache key behavior for high-cardinality carts.\n- Canary in canadaeast, then westus2 after success metrics hold.\n\n## Owners\nLena Ortiz, Marcus Lee"
+    },
+    "customerUpdate": {
+      "subject": "Checkout latency update",
+      "body": "We are investigating elevated checkout latency affecting a subset of stores using dimensional shipping. We have isolated the leading cause to the shipping-rate cache path introduced in release 2.8.1. Our next step is a reversible mitigation through the feature flag, followed by a canary patch. We will share another update after the canary meets latency and error-rate thresholds."
+    },
+    "incidentReport": {
+      "title": "ReleaseOps Pilot incident report rop-mog8h57w",
+      "markdown": "# Incident report rop-mog8h57w\n\nSeverity: SEV-2\n\nLeading hypothesis: Shipping-rate cache v2 regression in checkout path\n\nRecommended mitigation: Roll the feature flag to 0 percent, patch high-cardinality cache key behavior, then canary in canadaeast.\n\nSuccess metrics:\n- Checkout p95 below 1800ms for 20 minutes\n- RateTimeoutError below 5 per 10 minutes\n- Abandoned cart rate returns within 10 percent of seven-day baseline\n"
+    },
+    "canaryChecklist": [
+      {
+        "metric": "Checkout p95 below 1800ms for 20 minutes",
+        "threshold": "Checkout p95 below 1800ms for 20 minutes",
+        "status": "pending"
+      },
+      {
+        "metric": "RateTimeoutError below 5 per 10 minutes",
+        "threshold": "RateTimeoutError below 5 per 10 minutes",
+        "status": "pending"
+      },
+      {
+        "metric": "Abandoned cart rate returns within 10 percent of seven-day baseline",
+        "threshold": "Abandoned cart rate returns within 10 percent of seven-day baseline",
+        "status": "pending"
+      }
+    ]
+  },
+  "responsibleAiChecks": [
+    {
+      "check": "Evidence attached to each root-cause hypothesis",
+      "status": "passed"
+    },
+    {
+      "check": "Customer update drafted but not sent",
+      "status": "passed"
+    },
+    {
+      "check": "Deployment remains human-approved",
+      "status": "passed"
+    },
+    {
+      "check": "Rollback criteria included",
+      "status": "passed"
+    }
+  ],
+  "nextBestActions": [
+    "Approve feature-flag rollback for shipping-rate-cache-v2.",
+    "Assign the GitHub issue to the checkout tech lead and SRE on-call.",
+    "Run the replay fixture and canary checks before broad promotion.",
+    "Send the customer update after mitigation starts."
+  ],
+  "trace": [
+    {
+      "stage": "plan",
+      "message": "Investigation split into customer signal, telemetry, delivery context, validation, and artifact packaging."
+    },
+    {
+      "stage": "collect.work",
+      "message": "2 customer escalations, 2 Teams updates, 1 runbook section, 2 owners."
+    },
+    {
+      "stage": "collect.azure",
+      "message": "Telemetry loaded from sample-azure-monitor-snapshot."
+    },
+    {
+      "stage": "collect.github",
+      "message": "3 recent pull requests inspected."
+    },
+    {
+      "stage": "validate",
+      "message": "3 validation checks prepared."
+    }
+  ],
+  "toolCalls": [
+    {
+      "name": "collect_work_signals",
+      "args": {
+        "query": "checkout-api checkout p95 latency and customer escalations strategic Canada and West US accounts",
+        "customer": "strategic Canada and West US accounts"
+      },
+      "startedAt": "2026-04-26T20:41:21.837Z",
+      "completedAt": "2026-04-26T20:41:21.838Z",
+      "result": {
+        "source": "sample-workiq-snapshot",
+        "query": "checkout-api checkout p95 latency and customer escalations strategic Canada and West US accounts",
+        "emails": [
+          {
+            "id": "mail-001",
+            "from": "maya.chen@contosomarket.example",
+            "subject": "Enterprise checkout latency after release 2.8.1",
+            "sentAt": "2026-04-25T17:42:00Z",
+            "snippet": "Checkout is taking 12-18 seconds for our Canadian storefront. The issue started after yesterday's release and is affecting paid acquisition traffic.",
+            "customerTier": "strategic",
+            "region": "Canada",
+            "revenueAtRiskUsd": 184000
+          },
+          {
+            "id": "mail-002",
+            "from": "samir.patel@northwind.example",
+            "subject": "Webhook retry spikes and abandoned carts",
+            "sentAt": "2026-04-25T18:16:00Z",
+            "snippet": "Payment callbacks are arriving late. Our dashboard shows abandoned carts climbing since the shipping-rate cache change.",
+            "customerTier": "growth",
+            "region": "West US",
+            "revenueAtRiskUsd": 41000
+          }
+        ],
+        "teams": [
+          {
+            "channel": "#support-escalations",
+            "postedAt": "2026-04-25T18:03:00Z",
+            "author": "Support Ops",
+            "message": "Three tickets mention slow checkout in CA and US West. All reference stores with the dimensional shipping beta enabled."
+          },
+          {
+            "channel": "#release-2-8",
+            "postedAt": "2026-04-25T18:21:00Z",
+            "author": "Release Manager",
+            "message": "2.8.1 included PR #4182, #4184, and a feature-flag ramp to 45 percent for shipping-rate-cache-v2."
+          }
+        ],
+        "documents": [
+          {
+            "title": "Checkout runbook",
+            "updatedAt": "2026-04-10T09:00:00Z",
+            "section": "When p95 latency exceeds 2.5s for 10 minutes, reduce shipping-rate-cache-v2 to 0 percent and monitor ShippingRate.CacheMissRate plus Checkout.P95."
+          }
+        ],
+        "people": [
+          {
+            "name": "Lena Ortiz",
+            "role": "Checkout tech lead",
+            "timezone": "America/Vancouver"
+          },
+          {
+            "name": "Marcus Lee",
+            "role": "SRE on-call",
+            "timezone": "America/Los_Angeles"
+          }
+        ],
+        "summary": "2 customer escalations, 2 Teams updates, 1 runbook section, 2 owners."
+      }
+    },
+    {
+      "name": "query_azure_signals",
+      "args": {
+        "service": "checkout-api",
+        "live": false
+      },
+      "startedAt": "2026-04-26T20:41:21.838Z",
+      "completedAt": "2026-04-26T20:41:21.839Z",
+      "result": {
+        "source": "sample-azure-monitor-snapshot",
+        "kql": "\nrequests\n| where cloud_RoleName == \"checkout-api\"\n| where timestamp > ago(2h)\n| summarize p95=percentile(duration, 95), failures=countif(success == false) by bin(timestamp, 5m), operation_Name\n| order by timestamp asc\n",
+        "service": "checkout-api",
+        "window": "2026-04-25T17:00:00Z/2026-04-25T19:30:00Z",
+        "applicationInsights": {
+          "p95LatencyMs": [
+            {
+              "minute": "17:00",
+              "value": 930
+            },
+            {
+              "minute": "17:15",
+              "value": 1040
+            },
+            {
+              "minute": "17:30",
+              "value": 2840
+            },
+            {
+              "minute": "17:45",
+              "value": 3910
+            },
+            {
+              "minute": "18:00",
+              "value": 5180
+            },
+            {
+              "minute": "18:15",
+              "value": 6020
+            },
+            {
+              "minute": "18:30",
+              "value": 5740
+            },
+            {
+              "minute": "18:45",
+              "value": 5480
+            },
+            {
+              "minute": "19:00",
+              "value": 4870
+            },
+            {
+              "minute": "19:15",
+              "value": 4020
+            }
+          ],
+          "errorRatePct": 2.7,
+          "dependencyFailures": [
+            {
+              "target": "shipping-rates",
+              "operation": "POST /v2/rates",
+              "count": 839,
+              "p95Ms": 4580
+            },
+            {
+              "target": "redis-cache",
+              "operation": "GET shipping:rate:*",
+              "count": 431,
+              "p95Ms": 1140
+            }
+          ],
+          "topExceptions": [
+            {
+              "type": "RateTimeoutError",
+              "count": 318,
+              "sample": "shipping-rate-cache-v2 stale lookup exceeded 3500ms"
+            },
+            {
+              "type": "CartPriceMismatch",
+              "count": 74,
+              "sample": "quote version changed during payment callback"
+            }
+          ]
+        },
+        "deployments": [
+          {
+            "version": "2.8.1",
+            "completedAt": "2026-04-25T17:23:00Z",
+            "environment": "prod",
+            "region": "canadaeast"
+          },
+          {
+            "version": "2.8.1",
+            "completedAt": "2026-04-25T17:31:00Z",
+            "environment": "prod",
+            "region": "westus2"
+          }
+        ],
+        "featureFlags": [
+          {
+            "name": "shipping-rate-cache-v2",
+            "from": 10,
+            "to": 45,
+            "changedAt": "2026-04-25T17:28:00Z"
+          },
+          {
+            "name": "payment-webhook-retry-v3",
+            "from": 25,
+            "to": 25,
+            "changedAt": "2026-04-23T15:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "inspect_github_context",
+      "args": {
+        "repository": "contoso/checkout-platform"
+      },
+      "startedAt": "2026-04-26T20:41:21.839Z",
+      "completedAt": "2026-04-26T20:41:21.840Z",
+      "result": {
+        "source": "sample-github-snapshot",
+        "repository": "contoso/checkout-platform",
+        "release": "2.8.1",
+        "pullRequests": [
+          {
+            "number": 4182,
+            "title": "Introduce dimensional shipping rate cache",
+            "mergedAt": "2026-04-25T15:48:00Z",
+            "author": "lortiz",
+            "files": [
+              "services/checkout/src/shippingRateCache.ts",
+              "services/checkout/test/shippingRateCache.test.ts"
+            ],
+            "risk": "high",
+            "notes": "Adds stale-while-revalidate behavior and a cache key using package dimensions."
+          },
+          {
+            "number": 4184,
+            "title": "Improve webhook retry jitter",
+            "mergedAt": "2026-04-25T16:03:00Z",
+            "author": "mlee",
+            "files": [
+              "services/payments/src/webhookRetry.ts"
+            ],
+            "risk": "medium",
+            "notes": "No checkout path dependency."
+          },
+          {
+            "number": 4179,
+            "title": "Update checkout page telemetry tags",
+            "mergedAt": "2026-04-24T21:12:00Z",
+            "author": "devxp",
+            "files": [
+              "web/checkout/telemetry.ts"
+            ],
+            "risk": "low",
+            "notes": "Observability only."
+          }
+        ],
+        "ci": [
+          {
+            "workflow": "checkout-contract",
+            "status": "passed",
+            "durationSec": 412
+          },
+          {
+            "workflow": "load-smoke",
+            "status": "skipped",
+            "reason": "nightly only"
+          },
+          {
+            "workflow": "shipping-rates-integration",
+            "status": "passed",
+            "durationSec": 268
+          }
+        ],
+        "openIssues": [
+          {
+            "number": 2271,
+            "title": "Shipping rate cache warmup can overrun during high-cardinality carts",
+            "labels": [
+              "checkout",
+              "performance"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "run_validation_plan",
+      "args": {
+        "service": "checkout",
+        "hypothesis": "Shipping-rate cache v2 regression in checkout path"
+      },
+      "startedAt": "2026-04-26T20:41:21.840Z",
+      "completedAt": "2026-04-26T20:41:21.843Z",
+      "result": {
+        "source": "local-validation-harness",
+        "hypothesis": "Shipping-rate cache v2 regression in checkout path",
+        "checks": [
+          {
+            "name": "Replay high-cardinality cart fixture",
+            "command": "npm run test:checkout -- --grep shipping-rate-cache-v2",
+            "expected": "No stale cache lookup above 800ms",
+            "status": "ready"
+          },
+          {
+            "name": "Canary latency guard",
+            "command": "az monitor metrics list --resource checkout-api --metric p95Latency",
+            "expected": "p95 below 1800ms for 20 minutes",
+            "status": "ready"
+          },
+          {
+            "name": "Feature flag rollback",
+            "command": "set shipping-rate-cache-v2 to 0 percent",
+            "expected": "RateTimeoutError below 5 per 10 minutes",
+            "status": "ready"
+          }
+        ],
+        "rollback": [
+          "Set shipping-rate-cache-v2 to 0 percent for prod.",
+          "Purge shipping-rate keys in regions with p95 latency above 2500ms.",
+          "Canary fixed image to canadaeast at 5 percent before westus2."
+        ],
+        "successMetrics": [
+          "Checkout p95 below 1800ms for 20 minutes",
+          "RateTimeoutError below 5 per 10 minutes",
+          "Abandoned cart rate returns within 10 percent of seven-day baseline"
+        ],
+        "owners": [
+          "Lena Ortiz",
+          "Marcus Lee"
+        ]
+      }
+    }
+  ]
+}

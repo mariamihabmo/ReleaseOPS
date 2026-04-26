@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReleaseOps Pilot</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="hero">
+    <nav>
+      <div class="brand"><span class="mark">R</span> ReleaseOps Pilot</div>
+      <a href="/api/health">Health</a>
+    </nav>
+    <section class="hero-grid">
+      <div>
+        <p class="eyebrow">Incident-to-release autopilot</p>
+        <h1>Turn customer impact into a validated release response.</h1>
+        <p class="lede">The embedded agent plans the investigation, gathers Work IQ, Azure, and GitHub signals, validates hypotheses, and drafts the artifacts your team needs to act.</p>
+        <div class="actions">
+          <button id="runSample">Run sample investigation</button>
+          <button id="loadSample" class="secondary">Load sample request</button>
+        </div>
+      </div>
+      <form id="runForm" class="card request-card">
+        <label>Service<input name="service" value="checkout-api"></label>
+        <label>Symptom<textarea name="symptom">checkout p95 latency and customer escalations</textarea></label>
+        <label>Customer segment<input name="customer" value="strategic Canada and West US accounts"></label>
+        <label>Release<input name="release" value="2.8.1"></label>
+        <button type="submit">Run investigation</button>
+      </form>
+    </section>
+  </header>
+
+  <main>
+    <section class="metrics" id="metrics">
+      <div><strong>4</strong><span>agent stages</span></div>
+      <div><strong>5</strong><span>tool domains</span></div>
+      <div><strong>0</strong><span>destructive actions</span></div>
+      <div><strong>1</strong><span>operator approval path</span></div>
+    </section>
+
+    <section class="workspace">
+      <div class="timeline card">
+        <h2>Agent loop</h2>
+        <ol id="trace">
+          <li>Plan</li>
+          <li>Collect signals</li>
+          <li>Diagnose</li>
+          <li>Validate</li>
+          <li>Package artifacts</li>
+        </ol>
+      </div>
+      <div class="result card">
+        <div class="result-header">
+          <h2>Investigation result</h2>
+          <span id="runtime">runtime: demo</span>
+        </div>
+        <div id="resultBody" class="empty">Run an investigation to generate severity, hypotheses, action plan, and drafts.</div>
+      </div>
+    </section>
+
+    <section class="artifact-grid" id="artifactGrid"></section>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

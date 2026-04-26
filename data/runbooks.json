@@ -1,0 +1,18 @@
+{
+  "checkout": {
+    "rollback": [
+      "Set shipping-rate-cache-v2 to 0 percent for prod.",
+      "Purge shipping-rate keys in regions with p95 latency above 2500ms.",
+      "Canary fixed image to canadaeast at 5 percent before westus2."
+    ],
+    "successMetrics": [
+      "Checkout p95 below 1800ms for 20 minutes",
+      "RateTimeoutError below 5 per 10 minutes",
+      "Abandoned cart rate returns within 10 percent of seven-day baseline"
+    ],
+    "owners": [
+      "Lena Ortiz",
+      "Marcus Lee"
+    ]
+  }
+}

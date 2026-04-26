@@ -1,0 +1,11 @@
+name: releaseops-pilot
+metadata:
+  template: releaseops-pilot@1.0.0
+services:
+  web:
+    project: ..
+    language: js
+    host: containerapp
+infra:
+  provider: bicep
+  path: .

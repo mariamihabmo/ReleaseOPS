@@ -1,0 +1,28 @@
+{
+  "name": "releaseops-pilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Incident-to-release autopilot for SaaS teams using the GitHub Copilot SDK.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node app/server.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test",
+    "check": "node --check app/server.js && node --check scripts/demo.js && node --check src/agent/copilotSdkRuntime.js && npm test"
+  },
+  "optionalDependencies": {
+    "@github/copilot-sdk": "^0.3.0"
+  },
+  "keywords": [
+    "github-copilot-sdk",
+    "incident-response",
+    "azure",
+    "workiq",
+    "release-ops",
+    "agent"
+  ],
+  "license": "MIT"
+}

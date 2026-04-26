@@ -1,0 +1,67 @@
+{
+  "repository": "contoso/checkout-platform",
+  "release": "2.8.1",
+  "pullRequests": [
+    {
+      "number": 4182,
+      "title": "Introduce dimensional shipping rate cache",
+      "mergedAt": "2026-04-25T15:48:00Z",
+      "author": "lortiz",
+      "files": [
+        "services/checkout/src/shippingRateCache.ts",
+        "services/checkout/test/shippingRateCache.test.ts"
+      ],
+      "risk": "high",
+      "notes": "Adds stale-while-revalidate behavior and a cache key using package dimensions."
+    },
+    {
+      "number": 4184,
+      "title": "Improve webhook retry jitter",
+      "mergedAt": "2026-04-25T16:03:00Z",
+      "author": "mlee",
+      "files": [
+        "services/payments/src/webhookRetry.ts"
+      ],
+      "risk": "medium",
+      "notes": "No checkout path dependency."
+    },
+    {
+      "number": 4179,
+      "title": "Update checkout page telemetry tags",
+      "mergedAt": "2026-04-24T21:12:00Z",
+      "author": "devxp",
+      "files": [
+        "web/checkout/telemetry.ts"
+      ],
+      "risk": "low",
+      "notes": "Observability only."
+    }
+  ],
+  "ci": [
+    {
+      "workflow": "checkout-contract",
+      "status": "passed",
+      "durationSec": 412
+    },
+    {
+      "workflow": "load-smoke",
+      "status": "skipped",
+      "reason": "nightly only"
+    },
+    {
+      "workflow": "shipping-rates-integration",
+      "status": "passed",
+      "durationSec": 268
+    }
+  ],
+  "openIssues": [
+    {
+      "number": 2271,
+      "title": "Shipping rate cache warmup can overrun during high-cardinality carts",
+      "labels": [
+        "checkout",
+        "performance"
+      ]
+    }
+  ]
+}

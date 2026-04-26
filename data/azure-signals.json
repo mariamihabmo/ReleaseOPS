@@ -1,0 +1,103 @@
+{
+  "service": "checkout-api",
+  "window": "2026-04-25T17:00:00Z/2026-04-25T19:30:00Z",
+  "applicationInsights": {
+    "p95LatencyMs": [
+      {
+        "minute": "17:00",
+        "value": 930
+      },
+      {
+        "minute": "17:15",
+        "value": 1040
+      },
+      {
+        "minute": "17:30",
+        "value": 2840
+      },
+      {
+        "minute": "17:45",
+        "value": 3910
+      },
+      {
+        "minute": "18:00",
+        "value": 5180
+      },
+      {
+        "minute": "18:15",
+        "value": 6020
+      },
+      {
+        "minute": "18:30",
+        "value": 5740
+      },
+      {
+        "minute": "18:45",
+        "value": 5480
+      },
+      {
+        "minute": "19:00",
+        "value": 4870
+      },
+      {
+        "minute": "19:15",
+        "value": 4020
+      }
+    ],
+    "errorRatePct": 2.7,
+    "dependencyFailures": [
+      {
+        "target": "shipping-rates",
+        "operation": "POST /v2/rates",
+        "count": 839,
+        "p95Ms": 4580
+      },
+      {
+        "target": "redis-cache",
+        "operation": "GET shipping:rate:*",
+        "count": 431,
+        "p95Ms": 1140
+      }
+    ],
+    "topExceptions": [
+      {
+        "type": "RateTimeoutError",
+        "count": 318,
+        "sample": "shipping-rate-cache-v2 stale lookup exceeded 3500ms"
+      },
+      {
+        "type": "CartPriceMismatch",
+        "count": 74,
+        "sample": "quote version changed during payment callback"
+      }
+    ]
+  },
+  "deployments": [
+    {
+      "version": "2.8.1",
+      "completedAt": "2026-04-25T17:23:00Z",
+      "environment": "prod",
+      "region": "canadaeast"
+    },
+    {
+      "version": "2.8.1",
+      "completedAt": "2026-04-25T17:31:00Z",
+      "environment": "prod",
+      "region": "westus2"
+    }
+  ],
+  "featureFlags": [
+    {
+      "name": "shipping-rate-cache-v2",
+      "from": 10,
+      "to": 45,
+      "changedAt": "2026-04-25T17:28:00Z"
+    },
+    {
+      "name": "payment-webhook-retry-v3",
+      "from": 25,
+      "to": 25,
+      "changedAt": "2026-04-23T15:00:00Z"
+    }
+  ]
+}

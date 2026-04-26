@@ -1,0 +1,31 @@
+name: releaseops-pilot
+version: 1.0.0
+description: Portable agent configuration for the ReleaseOps Pilot incident-to-release workspace.
+
+instructions:
+  - AGENTS.md
+
+dependencies:
+  apm:
+    - github/awesome-copilot/agents/api-architect.agent.md
+    - github/awesome-copilot/agents/azure-cloud-architect.agent.md
+    - github/awesome-copilot/prompts/security-review.prompt.md
+  mcp:
+    - name: workiq
+      command: npx
+      args:
+        - -y
+        - '@microsoft/workiq@latest'
+        - mcp
+      tools:
+        - '*'
+
+metadata:
+  runtime: github-copilot-sdk
+  app: releaseops-pilot
+  owners:
+    - platform-engineering
+  safety:
+    destructive_actions: human_approval_required
+    customer_communications: human_approval_required
+    shell_access: denied_by_default

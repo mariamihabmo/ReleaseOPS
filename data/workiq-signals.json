@@ -1,0 +1,57 @@
+{
+  "emails": [
+    {
+      "id": "mail-001",
+      "from": "maya.chen@contosomarket.example",
+      "subject": "Enterprise checkout latency after release 2.8.1",
+      "sentAt": "2026-04-25T17:42:00Z",
+      "snippet": "Checkout is taking 12-18 seconds for our Canadian storefront. The issue started after yesterday's release and is affecting paid acquisition traffic.",
+      "customerTier": "strategic",
+      "region": "Canada",
+      "revenueAtRiskUsd": 184000
+    },
+    {
+      "id": "mail-002",
+      "from": "samir.patel@northwind.example",
+      "subject": "Webhook retry spikes and abandoned carts",
+      "sentAt": "2026-04-25T18:16:00Z",
+      "snippet": "Payment callbacks are arriving late. Our dashboard shows abandoned carts climbing since the shipping-rate cache change.",
+      "customerTier": "growth",
+      "region": "West US",
+      "revenueAtRiskUsd": 41000
+    }
+  ],
+  "teams": [
+    {
+      "channel": "#support-escalations",
+      "postedAt": "2026-04-25T18:03:00Z",
+      "author": "Support Ops",
+      "message": "Three tickets mention slow checkout in CA and US West. All reference stores with the dimensional shipping beta enabled."
+    },
+    {
+      "channel": "#release-2-8",
+      "postedAt": "2026-04-25T18:21:00Z",
+      "author": "Release Manager",
+      "message": "2.8.1 included PR #4182, #4184, and a feature-flag ramp to 45 percent for shipping-rate-cache-v2."
+    }
+  ],
+  "documents": [
+    {
+      "title": "Checkout runbook",
+      "updatedAt": "2026-04-10T09:00:00Z",
+      "section": "When p95 latency exceeds 2.5s for 10 minutes, reduce shipping-rate-cache-v2 to 0 percent and monitor ShippingRate.CacheMissRate plus Checkout.P95."
+    }
+  ],
+  "people": [
+    {
+      "name": "Lena Ortiz",
+      "role": "Checkout tech lead",
+      "timezone": "America/Vancouver"
+    },
+    {
+      "name": "Marcus Lee",
+      "role": "SRE on-call",
+      "timezone": "America/Los_Angeles"
+    }
+  ]
+}
